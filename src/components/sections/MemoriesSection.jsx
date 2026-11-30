@@ -1,12 +1,30 @@
-import React, { useState, useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { Expand } from 'lucide-react';
+import React, { useState, useMemo, useRef, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronLeft, ChevronRight, Expand } from 'lucide-react';
 import { getUploadedPhotos } from '../../utils/uploadedPhotos';
 import { OrnamentalDivider } from '../RoyalOrnaments';
 import { LightboxModal } from '../gallery/LightboxModal';
 
+const slideVariants = {
+  enter: (direction) => ({
+    x: direction > 0 ? 90 : -90,
+    opacity: 0,
+  }),
+  center: {
+    x: 0,
+    opacity: 1,
+  },
+  exit: (direction) => ({
+    x: direction > 0 ? -90 : 90,
+    opacity: 0,
+  }),
+};
+
 export function MemoriesSection({ serverPhotos = [] }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [lightboxIndex, setLightboxIndex] = useState(null);
+  const touchStartX = useRef(null);
 
   const basePhotos = useMemo(() => getUploadedPhotos(), []);
 
@@ -17,14 +35,45 @@ export function MemoriesSection({ serverPhotos = [] }) {
     return basePhotos;
   }, [serverPhotos, basePhotos]);
 
+  const total = activePhotos.length;
+  const safeIndex = total > 0 ? currentIndex % total : 0;
+  const currentPhoto = activePhotos[safeIndex];
+
+  const goTo = useCallback(
+    (nextIndex, dir) => {
+      if (total <= 1) return;
+      setDirection(dir);
+      setCurrentIndex((nextIndex + total) % total);
+    },
+    [total]
+  );
+
+  const handleTouchStart = (e) => {
+    touchStartX.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e) => {
+    if (touchStartX.current === null || total <= 1) return;
+    const diff = e.changedTouches[0].clientX - touchStartX.current;
+    if (Math.abs(diff) > 40) {
+      if (diff < 0) {
+        goTo(safeIndex + 1, 1);
+      } else {
+        goTo(safeIndex - 1, -1);
+      }
+    }
+    touchStartX.current = null;
+  };
+
   return (
-    <section id="gallery" className="relative py-14 sm:py-18 parchment-surface overflow-hidden">
+    <section id="gallery" className="relative py-14 sm:py-20 parchment-surface overflow-hidden">
       <div className="section-container">
+        {/* Heading */}
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 18 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, amount: 0.25 }}
-          transition={{ duration: 0.8 }}
+          transition={{ duration: 0.75 }}
           className="text-center max-w-2xl mx-auto mb-8"
         >
           <p className="font-display text-[11px] sm:text-xs tracking-[0.34em] uppercase text-[#4B1024] mb-2">
@@ -39,40 +88,87 @@ export function MemoriesSection({ serverPhotos = [] }) {
           </p>
         </motion.div>
 
-        {/* Compact Masonry Photo Grid */}
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-4 sm:gap-5 space-y-4 sm:space-y-5">
-          {activePhotos.map((photo, idx) => (
-            <motion.figure
-              key={photo.id}
-              initial={{ opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.15 }}
-              transition={{ duration: 0.5, delay: Math.min((idx % 6) * 0.06, 0.3) }}
-              onClick={() => setLightboxIndex(idx)}
-              className="group relative break-inside-avoid rounded-2xl overflow-hidden cursor-pointer border border-[#C5A15B]/60 bg-[#300B19] shadow-lg hover:shadow-2xl transition-all"
+        {/* Horizontal One-by-One Centered Stage */}
+        {currentPhoto && (
+          <div className="relative max-w-4xl mx-auto">
+            <div
+              onTouchStart={handleTouchStart}
+              onTouchEnd={handleTouchEnd}
+              className="relative flex items-center justify-center rounded-3xl royal-maroon-surface royal-gold-frame px-12 sm:px-16 py-5 sm:py-7 overflow-hidden select-none"
             >
-              <img
-                src={photo.url}
-                alt={photo.alt || photo.caption || 'Wedding memory'}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-auto object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-              />
-              <div className="pointer-events-none absolute top-3 right-3 opacity-85 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#300B19]/85 text-[#E9D9B8] border border-[#C5A15B]/60">
-                  <Expand size={14} />
-                </span>
+              {/* Left Navigation Arrow */}
+              {total > 1 && (
+                <button
+                  type="button"
+                  onClick={() => goTo(safeIndex - 1, -1)}
+                  aria-label="Previous photograph"
+                  className="absolute left-2.5 sm:left-4 z-20 p-2 sm:p-3 rounded-full border border-[#C5A15B]/70 bg-[#300B19]/85 text-[#E9D9B8] hover:bg-[#4B1024] hover:border-[#E9D9B8] transition-all shadow-lg"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+              )}
+
+              {/* Active Photograph (One at a Time, Centered, object-contain) */}
+              <div className="relative w-full h-[280px] sm:h-[400px] md:h-[460px] flex items-center justify-center overflow-hidden">
+                <AnimatePresence mode="wait" custom={direction}>
+                  <motion.div
+                    key={currentPhoto.id}
+                    custom={direction}
+                    variants={slideVariants}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
+                    transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+                    onClick={() => setLightboxIndex(safeIndex)}
+                    className="relative max-h-full max-w-full flex items-center justify-center cursor-pointer group"
+                  >
+                    <img
+                      src={currentPhoto.url}
+                      alt={currentPhoto.alt || currentPhoto.caption || 'Wedding memory'}
+                      loading="eager"
+                      decoding="async"
+                      draggable={false}
+                      className="max-h-[275px] sm:max-h-[395px] md:max-h-[455px] w-auto max-w-full rounded-xl object-contain border border-[#C5A15B]/55 shadow-[0_18px_50px_rgba(0,0,0,0.55)]"
+                    />
+                    <span className="pointer-events-none absolute bottom-3 right-3 inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#300B19]/85 text-[#E9D9B8] border border-[#C5A15B]/60 opacity-80 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                      <Expand size={14} />
+                    </span>
+                  </motion.div>
+                </AnimatePresence>
               </div>
-            </motion.figure>
-          ))}
-        </div>
+
+              {/* Right Navigation Arrow */}
+              {total > 1 && (
+                <button
+                  type="button"
+                  onClick={() => goTo(safeIndex + 1, 1)}
+                  aria-label="Next photograph"
+                  className="absolute right-2.5 sm:right-4 z-20 p-2 sm:p-3 rounded-full border border-[#C5A15B]/70 bg-[#300B19]/85 text-[#E9D9B8] hover:bg-[#4B1024] hover:border-[#E9D9B8] transition-all shadow-lg"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              )}
+            </div>
+
+            {/* Photo Counter */}
+            <div className="mt-4 flex items-center justify-center gap-3">
+              <span className="font-display text-xs tracking-[0.26em] uppercase text-[#4B1024] font-semibold">
+                {safeIndex + 1} / {total}
+              </span>
+            </div>
+          </div>
+        )}
       </div>
 
+      {/* Full-Screen Lightbox */}
       <LightboxModal
         photos={activePhotos}
         activeIndex={lightboxIndex}
         onClose={() => setLightboxIndex(null)}
-        onNavigate={(nextIdx) => setLightboxIndex(nextIdx)}
+        onNavigate={(nextIdx) => {
+          setLightboxIndex(nextIdx);
+          setCurrentIndex(nextIdx);
+        }}
       />
     </section>
   );
