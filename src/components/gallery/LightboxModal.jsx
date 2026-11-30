@@ -1,13 +1,43 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, Share2, Check } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, ZoomIn, ZoomOut, RotateCcw, Share2, Check, ArrowLeft } from 'lucide-react';
 
 export function LightboxModal({ photos, activeIndex, onClose, onNavigate }) {
   const [zoom, setZoom] = useState(1);
   const [copied, setCopied] = useState(false);
   const touchStartX = useRef(null);
+  const pushedHistoryRef = useRef(false);
 
   const photo = activeIndex !== null ? photos[activeIndex] : null;
+
+  // Create a proper browser history entry when opening the full-screen viewer
+  useEffect(() => {
+    if (photo && !pushedHistoryRef.current) {
+      pushedHistoryRef.current = true;
+      window.history.pushState({ skLightbox: true }, '');
+    } else if (!photo) {
+      pushedHistoryRef.current = false;
+    }
+  }, [photo]);
+
+  useEffect(() => {
+    if (!photo) return;
+    const handlePopState = () => {
+      pushedHistoryRef.current = false;
+      onClose();
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [photo, onClose]);
+
+  const handleClose = useCallback(() => {
+    if (pushedHistoryRef.current && window.history.state?.skLightbox) {
+      pushedHistoryRef.current = false;
+      window.history.back();
+      return;
+    }
+    onClose();
+  }, [onClose]);
 
   const navigateTo = (nextIdx) => {
     setZoom(1);
@@ -17,7 +47,7 @@ export function LightboxModal({ photos, activeIndex, onClose, onNavigate }) {
   useEffect(() => {
     if (!photo) return;
     const handleKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') handleClose();
       if (e.key === 'ArrowRight') {
         setZoom(1);
         onNavigate((activeIndex + 1) % photos.length);
@@ -29,7 +59,7 @@ export function LightboxModal({ photos, activeIndex, onClose, onNavigate }) {
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [photo, activeIndex, photos.length, onClose, onNavigate]);
+  }, [photo, activeIndex, photos.length, onNavigate, handleClose]);
 
   const handleTouchStart = (e) => {
     touchStartX.current = e.touches[0].clientX;
@@ -85,9 +115,20 @@ export function LightboxModal({ photos, activeIndex, onClose, onNavigate }) {
         >
           {/* Top Bar */}
           <div className="flex items-center justify-between px-4 sm:px-8 py-4 border-b border-[#D4AF37]/25">
-            <span className="font-display text-xs tracking-[0.22em] uppercase text-[#F5E6B3]">
-              {activeIndex + 1} / {photos.length}
-            </span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={handleClose}
+                aria-label="Back to gallery"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-display tracking-[0.14em] uppercase bg-[#4A0E17] border border-[#D4AF37]/60 text-[#F5E6B3] hover:scale-105 transition-transform"
+              >
+                <ArrowLeft size={14} />
+                <span>Back</span>
+              </button>
+              <span className="font-display text-xs tracking-[0.22em] uppercase text-[#F5E6B3]">
+                {activeIndex + 1} / {photos.length}
+              </span>
+            </div>
 
             <div className="flex items-center gap-2 sm:gap-3">
               <button
@@ -127,7 +168,7 @@ export function LightboxModal({ photos, activeIndex, onClose, onNavigate }) {
               </button>
               <button
                 type="button"
-                onClick={onClose}
+                onClick={handleClose}
                 aria-label="Close lightbox"
                 className="p-2 rounded-full bg-[#4A0E17] border border-[#D4AF37]/50 text-[#F5E6B3] hover:scale-105 transition-transform"
               >

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { WEDDING_DATA } from './data/weddingData';
 import { PagePreloader } from './components/AmbientEffects';
@@ -35,6 +35,8 @@ export default function App() {
   const [hasEntered, setHasEntered] = useState(() => getPageFromHash() !== 'home');
   const [activePage, setActivePage] = useState(() => getPageFromHash());
   const [musicAutoStart, setMusicAutoStart] = useState(false);
+  const previousPageRef = useRef('home');
+  const previousScrollRef = useRef(0);
 
   const [serverCategories, setServerCategories] = useState([]);
   const [serverPhotos, setServerPhotos] = useState([]);
@@ -103,20 +105,47 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const onHashChange = () => {
+    const syncFromLocation = () => {
+      // If a lightbox state just popped, let LightboxModal handle closing itself
+      if (window.history.state?.skLightbox) return;
       const next = getPageFromHash();
       setActivePage(next);
       if (next !== 'home') setHasEntered(true);
     };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
+    window.addEventListener('popstate', syncFromLocation);
+    window.addEventListener('hashchange', syncFromLocation);
+    return () => {
+      window.removeEventListener('popstate', syncFromLocation);
+      window.removeEventListener('hashchange', syncFromLocation);
+    };
   }, []);
 
   const handleNavigate = (pageId) => {
+    if (pageId !== activePage) {
+      previousPageRef.current = activePage;
+      previousScrollRef.current = window.scrollY || 0;
+    }
     setHasEntered(true);
     setActivePage(pageId);
-    window.history.pushState(null, '', `#${pageId}`);
+    window.history.pushState({ skPage: pageId }, '', `#${pageId}`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleBackFromGallery = () => {
+    const targetPage = previousPageRef.current || 'home';
+    const savedScroll = previousScrollRef.current || 0;
+    if (activePage === 'gallery' && window.history.state?.skPage === 'gallery' && window.history.length > 1) {
+      window.history.back();
+      setTimeout(() => {
+        window.scrollTo({ top: savedScroll, behavior: 'smooth' });
+      }, 120);
+      return;
+    }
+    setActivePage(targetPage);
+    window.history.pushState({ skPage: targetPage }, '', `#${targetPage}`);
+    setTimeout(() => {
+      window.scrollTo({ top: savedScroll, behavior: 'smooth' });
+    }, 80);
   };
 
   const handleEnterCelebration = () => {
@@ -173,7 +202,12 @@ export default function App() {
         return (
           <>
             <div className="pt-16" />
-            <MemoriesSection serverCategories={serverCategories} serverPhotos={serverPhotos} />
+            <MemoriesSection
+              serverCategories={serverCategories}
+              serverPhotos={serverPhotos}
+              showBackButton
+              onBack={handleBackFromGallery}
+            />
           </>
         );
       case 'stage':
@@ -204,7 +238,11 @@ export default function App() {
           <>
             <CoupleIntroSection />
             <OurStoryPage />
-            <MemoriesSection serverCategories={serverCategories} serverPhotos={serverPhotos} />
+            <MemoriesSection
+              serverCategories={serverCategories}
+              serverPhotos={serverPhotos}
+              onBack={handleBackFromGallery}
+            />
             <RoyalPalaceSection />
             <CelebrationsSection events={events} />
             <CountdownSection />

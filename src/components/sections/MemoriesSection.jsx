@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Expand } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Expand, ArrowLeft } from 'lucide-react';
 import { getUploadedPhotos } from '../../utils/uploadedPhotos';
 import { OrnamentalDivider } from '../RoyalOrnaments';
 import { LightboxModal } from '../gallery/LightboxModal';
@@ -20,7 +20,7 @@ const slideVariants = {
   }),
 };
 
-export function MemoriesSection({ serverPhotos = [] }) {
+export function MemoriesSection({ serverPhotos = [], showBackButton = false, onBack }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -68,6 +68,25 @@ export function MemoriesSection({ serverPhotos = [] }) {
   return (
     <section id="gallery" className="relative py-14 sm:py-20 parchment-surface overflow-hidden">
       <div className="section-container">
+        {/* Top-Left Back to Website Button (always reachable, never overlaps photos) */}
+        <div className="mb-6 flex items-center justify-start">
+          <button
+            type="button"
+            onClick={() => {
+              if (showBackButton && onBack) {
+                onBack();
+              } else {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }
+            }}
+            aria-label="Back to Website"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full font-display text-[11px] sm:text-xs tracking-[0.18em] uppercase bg-[#4B1024] text-[#FFF9EF] border border-[#C5A15B]/75 shadow-md hover:bg-[#300B19] hover:scale-[1.02] active:scale-95 transition-all"
+          >
+            <ArrowLeft size={15} />
+            <span>Back to Website</span>
+          </button>
+        </div>
+
         {/* Heading */}
         <motion.div
           initial={{ opacity: 0, y: 18 }}
