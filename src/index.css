@@ -1,0 +1,197 @@
+@import "tailwindcss";
+
+:root {
+  --burgundy: #4B1024;
+  --maroon-deep: #300B19;
+  --maroon-night: #1C050E;
+  --gold-antique: #C5A15B;
+  --champagne: #E9D9B8;
+  --ivory: #FFF9EF;
+  --warm-cream: #F4EBDD;
+  --ink-dark: #280B15;
+  --ink-muted: #5C3542;
+
+  --font-script: 'Great Vibes', cursive;
+  --font-display: 'Cinzel', serif;
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'Lora', Georgia, serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--maroon-deep);
+    color: var(--ivory);
+    font-family: var(--font-body);
+    overflow-x: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--maroon-deep);
+    overflow-x: hidden;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+  }
+}
+
+.font-script {
+  font-family: var(--font-script);
+  font-weight: 400;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-serif-royal {
+  font-family: var(--font-serif);
+}
+
+.gold-gradient-text {
+  background: linear-gradient(
+    135deg,
+    #FFF9EF 0%,
+    #E9D9B8 32%,
+    #C5A15B 62%,
+    #E9D9B8 85%,
+    #FFF9EF 100%
+  );
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: goldShimmer 8s linear infinite;
+}
+
+@keyframes goldShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+/* Luxury Warm Cream & Ivory Editorial Surface */
+.parchment-surface {
+  background:
+    radial-gradient(circle at 12% 18%, rgba(197, 161, 91, 0.08), transparent 45%),
+    radial-gradient(circle at 88% 82%, rgba(75, 16, 36, 0.04), transparent 45%),
+    linear-gradient(170deg, #FFF9EF 0%, #F4EBDD 100%);
+  color: var(--ink-dark);
+}
+
+/* Deep Royal Burgundy & Maroon Surface */
+.royal-maroon-surface {
+  background:
+    radial-gradient(circle at 50% 0%, rgba(75, 16, 36, 0.72), transparent 62%),
+    radial-gradient(circle at 50% 100%, rgba(197, 161, 91, 0.08), transparent 55%),
+    linear-gradient(180deg, #300B19 0%, #4B1024 52%, #240712 100%);
+  color: var(--ivory);
+}
+
+/* Restrained Antique Gold Architectural Border */
+.royal-gold-frame {
+  border: 1px solid rgba(197, 161, 91, 0.42);
+  box-shadow:
+    0 24px 68px rgba(18, 3, 9, 0.45),
+    inset 0 0 0 1px rgba(233, 217, 184, 0.14);
+}
+
+/* Primary Royal Button */
+.royal-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: clamp(0.78rem, 2.5vw, 0.95rem) clamp(1.5rem, 5vw, 2.35rem);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: clamp(0.72rem, 2.4vw, 0.82rem);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #300B19;
+  background: linear-gradient(135deg, #FFF9EF 0%, #E9D9B8 38%, #C5A15B 100%);
+  box-shadow:
+    0 10px 30px rgba(197, 161, 91, 0.28),
+    inset 0 1px 1px rgba(255, 255, 255, 0.75);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+  overflow: hidden;
+}
+
+.royal-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.42) 50%,
+    transparent 80%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.7s ease;
+}
+
+.royal-btn:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 40px rgba(197, 161, 91, 0.42),
+    inset 0 1px 2px rgba(255, 255, 255, 0.85);
+}
+
+.royal-btn:hover::after {
+  transform: translateX(120%);
+}
+
+/* 3D Perspective Stage */
+.perspective-stage {
+  perspective: 1450px;
+  perspective-origin: 50% 50%;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.section-container {
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .section-container {
+    padding: 0 2.5rem;
+  }
+}
+
+::-webkit-scrollbar {
+  width: 7px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #200610;
+}
+
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #C5A15B, #8E6A28);
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gold-gradient-text {
+    animation: none;
+  }
+}

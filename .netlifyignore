@@ -1,0 +1,9 @@
+node_modules
+dist
+.netlify
+*.TIF
+*.tif
+Kalyanam Vybhogam*.mpeg
+WhatsApp Video*.mp4
+server/uploads
+server/data
